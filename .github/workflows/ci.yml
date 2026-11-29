@@ -1,0 +1,101 @@
+name: Kairyu Core Three-Platform Verification CI
+
+on:
+  push:
+    branches: ["main", "release/*"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: macos-arm64
+          - os: ubuntu-24.04-arm
+            label: linux-arm64
+          - os: ubuntu-24.04
+            label: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Rust toolchain with clippy
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: clippy
+
+      - name: Install samtools for BAM and FASTA parity verification
+        run: |
+          if [ "${RUNNER_OS}" = "macOS" ]; then
+            brew install samtools
+          else
+            sudo apt-get update
+            sudo apt-get install -y samtools
+          fi
+
+      - name: Run workspace release tests and samtools parity checks
+        run: cargo test --workspace --release
+
+      - name: Run scalar fallback parity check (disable-neon)
+        run: cargo test -p kairyu-bam-io --release --features disable-neon
+
+      - name: Run strict clippy lint across all targets
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Build rustdoc with zero warnings
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --workspace --no-deps
+
+      - name: Build, link, and run C-ABI header test with zero libhts linkage
+        run: |
+          cargo build --release -p kairyu-mem-budget
+          if [ "${RUNNER_OS}" = "macOS" ]; then
+            cc -std=c11 -Wall -Wextra -Werror -Iinclude tests/c_abi_test.c \
+              target/release/libkairyu_mem_budget.a -o tests/c_abi_test_bin
+            ./tests/c_abi_test_bin
+            otool -L ./tests/c_abi_test_bin
+            ! otool -L ./tests/c_abi_test_bin | grep -qi "hts"
+          else
+            cc -std=c11 -Wall -Wextra -Werror -Iinclude tests/c_abi_test.c \
+              target/release/libkairyu_mem_budget.a -lpthread -ldl -lm -o tests/c_abi_test_bin
+            ./tests/c_abi_test_bin
+            ldd ./tests/c_abi_test_bin
+            ! ldd ./tests/c_abi_test_bin | grep -qi "hts"
+          fi
+          rm -f tests/c_abi_test_bin
+
+      - name: Audit Cargo crate licenses (permissive only, zero libhts)
+        run: |
+          cargo metadata --format-version 1 | python3 -c '
+          import json, sys
+          meta = json.load(sys.stdin)
+          ws = set(meta["workspace_members"])
+          bad_lic = []
+          bad_hts = []
+          n_ext = 0
+          for p in meta["packages"]:
+              name = p["name"]
+              lic = p.get("license") or ""
+              if "hts" in name.lower():
+                  bad_hts.append((name, p["version"]))
+              if p["id"] in ws:
+                  assert lic == "MIT OR Apache-2.0", f"Workspace crate {name} license mismatch: {lic}"
+                  continue
+              n_ext += 1
+              for forbidden in ("GPL", "AGPL", "LGPL", "MPL", "CDDL"):
+                  if forbidden in lic.upper():
+                      bad_lic.append((name, p["version"], lic))
+          assert not bad_hts, f"Forbidden hts crate detected: {bad_hts}"
+          assert not bad_lic, f"Disallowed crate licenses: {bad_lic}"
+          print(f"Verified {n_ext} permissive external Cargo crates and 0 hts crates.")
+          '

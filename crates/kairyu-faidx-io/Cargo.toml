@@ -1,0 +1,16 @@
+[package]
+name = "kairyu-faidx-io"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "SIMD memchr FASTA .fai/.gzi indexing, memory-mapped zero-copy slicing, bounded-LRU parallel BGZF FASTA reading, and LUT IUPAC complement"
+publish = false
+
+[dependencies]
+kairyu-mem-budget = { path = "../kairyu-mem-budget", default-features = false }
+libdeflater.workspace = true
+memchr.workspace = true
+memmap2.workspace = true
+rayon.workspace = true

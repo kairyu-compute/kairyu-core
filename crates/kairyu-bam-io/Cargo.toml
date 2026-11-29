@@ -1,0 +1,19 @@
+[package]
+name = "kairyu-bam-io"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Pure-Rust parallel libdeflater BGZF reader/writer, zero-copy BAM record views, boundary pre-filtering, and BAI index reader"
+publish = false
+
+[features]
+default = []
+disable-neon = []
+
+[dependencies]
+kairyu-mem-budget = { path = "../kairyu-mem-budget", default-features = false }
+libdeflater.workspace = true
+memchr.workspace = true
+rayon.workspace = true

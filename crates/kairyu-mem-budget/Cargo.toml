@@ -1,0 +1,20 @@
+[package]
+name = "kairyu-mem-budget"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Host/cgroup RAM detection, memory-tier defaults, and RAII accounted memory budget pools with C-ABI support"
+publish = false
+
+[lib]
+name = "kairyu_mem_budget"
+crate-type = ["rlib", "staticlib"]
+
+[features]
+default = ["ffi"]
+ffi = []
+
+[dependencies]
+libc.workspace = true

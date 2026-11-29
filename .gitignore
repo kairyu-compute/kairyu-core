@@ -1,0 +1,9 @@
+/target/
+**/*.rs.bk
+*.a
+*.o
+*.dylib
+*.so
+*.exe
+.DS_Store
+tests/c_abi_test_bin
