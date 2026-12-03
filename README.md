@@ -1,6 +1,6 @@
 # Kairyu Core provides three optional, dual-licensed Rust execution primitives
 
-`Kairyu Core` (`0.1.0-rc.1`) is a private release-candidate Rust Cargo workspace that packages three shared execution primitives extracted under the Two-Consumer Rule: host and container memory budgeting, zero-copy parallel BAM/BGZF I/O, and SIMD-indexed FASTA/BGZF slicing.
+`Kairyu Core` (`0.1.0-rc.1`) is an open-source release-candidate Rust Cargo workspace that packages three shared execution primitives extracted under the Two-Consumer Rule: host and container memory budgeting, zero-copy parallel BAM/BGZF I/O, and SIMD-indexed FASTA/BGZF slicing.
 
 All three crates are dual-licensed under `MIT OR Apache-2.0`, link zero `libhts` libraries, and pull only strictly permissive dependencies (`14` external Cargo crates total; `0` GPL, AGPL, LGPL, MPL, or CDDL crates).
 
